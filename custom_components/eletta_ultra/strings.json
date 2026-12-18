@@ -8,7 +8,7 @@
           "email": "Email",
           "password": "Password",
           "pool": "Account region",
-          "cloud_telemetry": "Enable read-only cloud telemetry"
+          "cloud_telemetry": "Enable cloud telemetry and power controls for supported EU machines"
         }
       },
       "reauth_confirm": {
@@ -492,14 +492,6 @@
           "profile_1": "Profile 1"
         }
       }
-    },
-    "button": {
-      "warm_up": {
-        "name": "Warm up"
-      },
-      "brew": {
-        "name": "Brew"
-      }
     }
   },
   "options": {
@@ -512,13 +504,11 @@
     },
     "step": {
       "init": {
-        "title": "De'Longhi Daedalus options",
+        "title": "Eletta Ultra options",
         "data": {
-          "cloud_telemetry": "Read-only cloud telemetry: pull live state from the De'Longhi cloud every 2 minutes. Never sends commands. Changing this reloads the integration.",
+          "cloud_telemetry": "Poll cloud status every 2 minutes and enable power controls for supported EU machines. Startup may dispense hot water. Changing this option reloads the integration.",
           "drink_favorites": "Favorite drink names",
-          "drink_visibility": "Show visible drinks count (requires cloud telemetry)",
-          "aromatic_warmup": "Enable Warm up for the EU PrimaDonna Aromatic ECAM630.70 with UI and mainboard 1.2.0 and Wi-Fi 2.5.3. Startup may dispense hot rinse water.",
-          "brew_pilot": "Enable the attended ECAM47080 Espresso pilot. Brewing dispenses hot liquid."
+          "drink_visibility": "Show visible drinks count (requires cloud telemetry)"
         }
       }
     }
@@ -531,7 +521,7 @@
   "issues": {
     "verify_lan": {
       "title": "Check local access for machine {serial}",
-      "description": "Home Assistant could not confirm the local connection to this machine. Open [De'Longhi Daedalus](/config/integrations/integration/eletta_ultra), select **Reconfigure** from the machine entry menu, and check the address and certificate."
+      "description": "Home Assistant could not confirm the local connection to this machine. Open [Eletta Ultra](/config/integrations/integration/eletta_ultra), select **Reconfigure** from the machine entry menu, and check the address and certificate."
     }
   }
 }

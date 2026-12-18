@@ -44,3 +44,19 @@ for mode in MODES:
     for case in ('ok','busy','wrong','missing','init','pending','reject','stale','timeout'):
         asyncio.run(test(mode,case))
 print('18 power scenarios OK')
+
+# Verify that cleanup cannot remove controls belonging to other entries.
+tree = ast.parse(Path('custom_components/eletta_ultra/entry.py').read_text())
+tree.body = [node for node in tree.body if getattr(node,'name','') == '_remove_legacy_buttons']
+DOMAIN = 'eletta_ultra'
+exec(compile(tree, 'entry', 'exec'))
+registry = Mock()
+records = {'abc_learn_on':'own','abc_learn_off':'own','abc_power_off':'other',
+           'abc_direct_power_on':'own','abc_power_switch':'own','other_learn_off':'own'}
+registry.async_get_entity_id.side_effect = lambda kind,domain,k: k if k in records else None
+registry.async_get.side_effect = lambda k:NS(config_entry_id=records[k])
+registry.async_remove.side_effect = records.pop
+for _ in range(2):
+    _remove_legacy_buttons(registry, 'own', 'abc')
+assert set(records)=={'abc_power_off','abc_direct_power_on','abc_power_switch','other_learn_off'}
+print('Registry cleanup OK')

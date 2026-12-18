@@ -12,7 +12,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class ElettaPowerSwitch(DaedalusEntity, SwitchEntity):
-    _attr_name = "Alimentare espressor"
+    _attr_name = "Power"
     _attr_icon = "mdi:coffee-maker"
 
     def __init__(self, ctrl):

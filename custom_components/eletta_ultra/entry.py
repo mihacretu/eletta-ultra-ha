@@ -5,6 +5,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN, GIGYA_API_KEYS
 from .coordinator import DaedalusCoordinator
@@ -49,12 +50,25 @@ def _validate_apikey_lengths() -> None:
             _LOGGER.debug("Daedalus apiKey %s OK: %s", pool, fingerprint)
 
 
+def _remove_legacy_buttons(registry, entry_id, serial):
+    """Remove only retired buttons owned by this config entry."""
+    if not serial:
+        return
+    for key in ("learn_on", "learn_off", "power_on", "power_off"):
+        entity_id = registry.async_get_entity_id("button", DOMAIN, f"{serial}_{key}")
+        if entity_id:
+            record = registry.async_get(entity_id)
+            if record and record.config_entry_id == entry_id:
+                registry.async_remove(entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _validate_apikey_lengths()
     coordinator = DaedalusCoordinator(hass, entry)
     try:
         await coordinator.async_config_entry_first_refresh()
         coordinator.device.async_setup()
+        _remove_legacy_buttons(er.async_get(hass), entry.entry_id, coordinator.serial_number)
         hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:

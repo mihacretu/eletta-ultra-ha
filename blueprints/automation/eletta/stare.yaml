@@ -1,23 +1,23 @@
 blueprint:
-  name: Eletta Ultra · Stare și acces la My Coffee Lounge
-  description: Trimite o notificare pe Android la schimbarea stării. Atinge notificarea pentru aplicația De’Longhi.
+  name: Eletta Ultra · Status and My Coffee Lounge shortcut
+  description: Send Android notifications when the machine changes state. Tap to open My Coffee Lounge.
   domain: automation
   input:
     status:
-      name: Senzorul „Stare espressor”
+      name: Coffee machine state sensor
       selector:
         entity:
           filter:
             - domain: sensor
               integration: eletta_ultra
     mobile:
-      name: Telefon Android cu Home Assistant Companion
+      name: Android phone with Home Assistant Companion
       selector:
         device:
           filter:
             - integration: mobile_app
     delay_minutes:
-      name: Reamintire după câte minute în repaus activ
+      name: Minutes in Idle before sending a reminder
       default: 10
       selector:
         number:
@@ -50,10 +50,10 @@ action:
     device_id: !input mobile
     title: Eletta Ultra
     message: >-
-      {% if trigger.id == 'ready' %}Inițializarea s-a terminat.
-      {% elif trigger.id == 'reminder' %}Espressorul a rămas pornit în repaus.
-      {% else %}Espressorul a intrat în standby.
-      {% endif %} Atinge pentru My Coffee Lounge.
+      {% if trigger.id == 'ready' %}The machine has finished starting up.
+      {% elif trigger.id == 'reminder' %}The machine is still on and idle.
+      {% else %}The machine is in standby.
+      {% endif %} Tap to open My Coffee Lounge.
     data:
       clickAction: app://com.delonghigroup.daedalus
       tag: eletta-ultra-status
