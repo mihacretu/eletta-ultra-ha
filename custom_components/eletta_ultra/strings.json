@@ -1,0 +1,537 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "De'Longhi My Coffee Lounge",
+        "description": "Sign in with the My Coffee Lounge account used to pair or share your machine.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "pool": "Account region",
+          "cloud_telemetry": "Enable read-only cloud telemetry"
+        }
+      },
+      "reauth_confirm": {
+        "title": "De'Longhi My Coffee Lounge — Reauthentication required",
+        "description": "Enter the My Coffee Lounge password for {email} to renew the account session.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "device": {
+        "title": "Select a coffee machine",
+        "description": "Choose a machine from your My Coffee Lounge account.",
+        "data": {
+          "device": "Machine"
+        }
+      },
+      "manual": {
+        "title": "Enter the machine serial number",
+        "description": "Use the serial number shown on your machine or in My Coffee Lounge.",
+        "data": {
+          "serial_number": "Serial number"
+        }
+      },
+      "lan": {
+        "title": "Machine on your local network",
+        "description": "Confirm the local IP address for machine {serial}. Find it in your router's list of connected devices if the field is blank or the address has changed.",
+        "data": {
+          "host": "Local IP address",
+          "cloud_only": "Use cloud telemetry only"
+        }
+      },
+      "verify_lan": {
+        "title": "Approve the local certificate",
+        "description": "The device at {host} presented this SHA-256 fingerprint:\n\n`{fingerprint}`\n\nCheck that this address belongs to machine {serial}. First-use approval relies on your local network. A fingerprint seen from another device on the same network is only a consistency check. Approve only on a network you trust. Otherwise, enable cloud telemetry and use cloud telemetry only.",
+        "data": {
+          "verified_fingerprint": "I trust this network and approve this certificate",
+          "change_address": "Enter a different IP address",
+          "cloud_only": "Use cloud telemetry only"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid My Coffee Lounge credentials",
+      "all_pools_unauthorized": "Login failed on all account regions (EU, EU_US, CH). Your account may have been created via the in-app registration page (OAuth2/OIDC), which uses a different authentication path than direct login. Check that your password is correct, then open an issue on the integration's GitHub repository for further investigation.",
+      "cannot_connect": "Cannot reach the machine on the LAN",
+      "unknown": "Unexpected error",
+      "cannot_login": "Cannot reach My Coffee Lounge. Try again.",
+      "discovery_unavailable": "The My Coffee Lounge device directory is unavailable. You can enter the machine details manually.",
+      "invalid_device": "Select a machine from the list.",
+      "invalid_serial": "Enter the machine's serial number as printed on the label.",
+      "invalid_host": "Enter a private IPv4 or unique-local IPv6 address.",
+      "fingerprint_not_verified": "Approve the certificate to continue with local access.",
+      "certificate_changed": "The certificate changed during setup. Check the address and review the certificate again.",
+      "lan_auth_rejected": "The machine rejected the account session for this serial number. Check that the address belongs to the selected machine.",
+      "cloud_only_unavailable": "Cloud telemetry must be enabled to continue without LAN access.",
+      "serial_mismatch": "The device reported a different serial number. Enter the address of the selected machine."
+    },
+    "abort": {
+      "already_configured": "This machine is already configured",
+      "reauth_successful": "Reauthentication successful",
+      "no_devices": "No machines were found in this My Coffee Lounge account.",
+      "entry_missing": "The integration entry could not be found.",
+      "reconfigure_successful": "Machine connection updated."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "water_filter_installed": {
+        "name": "Water filter installed"
+      },
+      "connected": {
+        "name": "Connected"
+      },
+      "cloud_dispensing_error": {
+        "name": "Dispensing error"
+      },
+      "beep_enabled": {
+        "name": "Beep enabled"
+      },
+      "energy_saving_enabled": {
+        "name": "Energy saving enabled"
+      },
+      "cloud_broken_grinder": {
+        "name": "Broken grinder"
+      },
+      "cloud_bubble": {
+        "name": "Air bubble"
+      },
+      "cloud_no_coffee_beans": {
+        "name": "No coffee beans"
+      },
+      "cloud_brew_unit_cleaning": {
+        "name": "Brew unit cleaning required"
+      },
+      "cloud_cleaning": {
+        "name": "Cleaning required"
+      },
+      "cloud_descale": {
+        "name": "Descaling required"
+      },
+      "cloud_drain": {
+        "name": "Drain required"
+      },
+      "cloud_fan": {
+        "name": "Fan"
+      },
+      "cloud_fridge": {
+        "name": "Fridge"
+      },
+      "cloud_ground_fine": {
+        "name": "Grind too fine"
+      },
+      "cloud_heater_ntc": {
+        "name": "Heater NTC fault"
+      },
+      "cloud_tank_level": {
+        "name": "Water tank level"
+      },
+      "cloud_imbocco": {
+        "name": "Spout clog (imbocco)"
+      },
+      "cloud_infuser": {
+        "name": "Infuser"
+      },
+      "cloud_motor_pos": {
+        "name": "Motor position fault"
+      },
+      "cloud_general_fault": {
+        "name": "General fault"
+      },
+      "cloud_tank_presence": {
+        "name": "Water tank missing"
+      },
+      "cloud_ui_memory": {
+        "name": "UI memory error"
+      },
+      "cloud_water_filter": {
+        "name": "Replace water filter"
+      },
+      "cloud_wifi_down": {
+        "name": "Wi-Fi disconnected"
+      },
+      "cloud_grounds_container": {
+        "name": "Grounds container full"
+      },
+      "cloud_grinder1_zsw": {
+        "name": "Grinder 1 switch"
+      },
+      "cloud_hot_jug": {
+        "name": "Hot milk jug"
+      },
+      "cloud_jug": {
+        "name": "Milk jug"
+      },
+      "cloud_motor_down_switch": {
+        "name": "Brew unit down switch"
+      },
+      "cloud_motor_up_switch": {
+        "name": "Brew unit up switch"
+      },
+      "cloud_low_water": {
+        "name": "Low water level"
+      },
+      "cloud_drip_tray_presence": {
+        "name": "Drip tray present"
+      },
+      "cloud_spout_presence": {
+        "name": "Water spout present"
+      },
+      "cloud_switch": {
+        "name": "Switch"
+      },
+      "cloud_clean_cold": {
+        "name": "Cold cleaning cycle"
+      },
+      "cloud_clean_hot": {
+        "name": "Hot cleaning cycle"
+      },
+      "cloud_hot_carafe_clean_selector": {
+        "name": "Hot milk carafe CLEAN selector"
+      },
+      "hot_milk_carafe_rinse_in_progress": {
+        "name": "Hot milk carafe rinse in progress"
+      },
+      "cloud_idf_cold": {
+        "name": "Cold milk carafe (IDF)"
+      },
+      "cloud_idf_hot": {
+        "name": "Hot milk system (IDF)"
+      },
+      "cloud_steam_wand": {
+        "name": "Steam wand"
+      },
+      "cloud_peripheral_tank_presence": {
+        "name": "Water tank present"
+      },
+      "cloud_accessory_none": {
+        "name": "No accessory"
+      },
+      "cloud_accessory_water": {
+        "name": "Water accessory"
+      },
+      "idle": {
+        "name": "Idle"
+      }
+    },
+    "sensor": {
+      "connection_id": {
+        "name": "LAN connection ID"
+      },
+      "serial_number": {
+        "name": "Serial number"
+      },
+      "descale_count": {
+        "name": "Descale count"
+      },
+      "coffee_temperature_code": {
+        "name": "Coffee temperature code"
+      },
+      "grounds_count_raw": {
+        "name": "Grounds count (raw)"
+      },
+      "water_total_raw": {
+        "name": "Water total (raw)"
+      },
+      "water_filter_registration_count": {
+        "name": "Water filter registration count"
+      },
+      "descale_progress": {
+        "name": "Descale progress"
+      },
+      "water_filter_usage": {
+        "name": "Water filter usage"
+      },
+      "grounds_container_fill": {
+        "name": "Grounds container fill"
+      },
+      "auto_off_delay": {
+        "name": "Auto-off delay"
+      },
+      "lan_ip": {
+        "name": "LAN IP address"
+      },
+      "brew_count": {
+        "name": "Brew count"
+      },
+      "hot_brew_count": {
+        "name": "Hot brew count"
+      },
+      "cold_brew_count": {
+        "name": "Cold brew count"
+      },
+      "recipe_brew_count": {
+        "name": "Recipe {recipe_id} brew count"
+      },
+      "recipe_espresso_brew_count": {
+        "name": "Espresso brew count"
+      },
+      "recipe_cappuccino_mix_brew_count": {
+        "name": "Cappuccino Mix brew count"
+      },
+      "recipe_galao_brew_count": {
+        "name": "Galão brew count"
+      },
+      "recipe_filter_coffee_brew_count": {
+        "name": "Filter Coffee brew count"
+      },
+      "recipe_americano_brew_count": {
+        "name": "Americano brew count"
+      },
+      "recipe_flat_white_brew_count": {
+        "name": "Flat White brew count"
+      },
+      "recipe_cappuccino_brew_count": {
+        "name": "Cappuccino brew count"
+      },
+      "recipe_latte_macchiato_brew_count": {
+        "name": "Latte Macchiato brew count"
+      },
+      "recipe_tea_brew_count": {
+        "name": "Tea brew count"
+      },
+      "recipe_cafe_con_leche_brew_count": {
+        "name": "Café con Leche brew count"
+      },
+      "recipe_mild_filter_brew_count": {
+        "name": "Mild Filter brew count"
+      },
+      "recipe_caffe_crema_brew_count": {
+        "name": "Caffè Crema brew count"
+      },
+      "recipe_black_eye_brew_count": {
+        "name": "Black Eye brew count"
+      },
+      "recipe_iced_cappuccino_brew_count": {
+        "name": "Iced Cappuccino brew count"
+      },
+      "recipe_caffelatte_brew_count": {
+        "name": "Caffelatte brew count"
+      },
+      "recipe_iced_flat_white_brew_count": {
+        "name": "Iced Flat White brew count"
+      },
+      "recipe_cold_brew_latte_brew_count": {
+        "name": "Cold Brew Latte brew count"
+      },
+      "recipe_iced_latte_macchiato_brew_count": {
+        "name": "Iced Latte Macchiato brew count"
+      },
+      "stopped_brew_count": {
+        "name": "Stopped brew count"
+      },
+      "visible_drinks_count": {
+        "name": "Visible drinks"
+      },
+      "brewing_error_count": {
+        "name": "Brewing error count"
+      },
+      "brewing_hours": {
+        "name": "Reported brewing time buckets"
+      },
+      "cloud_operating_state": {
+        "name": "Operating state"
+      },
+      "cloud_current_mode": {
+        "name": "Current mode (raw code)"
+      },
+      "cloud_function_progress": {
+        "name": "Current function progress (raw code)"
+      },
+      "cloud_dispensing_value": {
+        "name": "Dispensing value (raw)"
+      },
+      "cloud_display_firmware": {
+        "name": "Display firmware"
+      },
+      "cloud_mainboard_firmware": {
+        "name": "Mainboard firmware"
+      },
+      "cloud_machine_model": {
+        "name": "Machine model"
+      },
+      "cloud_languages": {
+        "name": "Languages"
+      },
+      "cloud_grind_levels": {
+        "name": "Grind levels"
+      },
+      "cloud_drink_groups": {
+        "name": "Drink groups"
+      },
+      "cloud_custom_drinks": {
+        "name": "Custom drinks capacity"
+      },
+      "cloud_bean_adapt_type": {
+        "name": "Bean Adapt type"
+      },
+      "cloud_display_type": {
+        "name": "Display type"
+      },
+      "cloud_grinder_type": {
+        "name": "Grinder type"
+      },
+      "cloud_bean_hopper_type": {
+        "name": "Bean hopper type"
+      },
+      "cloud_graphics_version": {
+        "name": "Graphics version"
+      },
+      "cloud_water_hardness_options": {
+        "name": "Water hardness options"
+      },
+      "cloud_eco_mode_options": {
+        "name": "Eco mode options"
+      },
+      "cloud_sound_options": {
+        "name": "Sound options"
+      },
+      "cloud_dictionaries": {
+        "name": "Dictionaries"
+      },
+      "cloud_statistics_types": {
+        "name": "Statistics types"
+      },
+      "cloud_profile_colors": {
+        "name": "Profile colors"
+      },
+      "cloud_recipe_name_length": {
+        "name": "Recipe name length"
+      },
+      "cloud_user_profile_name_length": {
+        "name": "User profile name length"
+      },
+      "cloud_bean_profile_name_length": {
+        "name": "Bean profile name length"
+      },
+      "cloud_supported_accessories": {
+        "name": "Supported accessories"
+      },
+      "cloud_coffee_moments": {
+        "name": "Coffee Moments support"
+      },
+      "cloud_extra_shot": {
+        "name": "Extra Shot support"
+      },
+      "cloud_mug_to_go": {
+        "name": "Mug To Go support"
+      },
+      "cloud_water_drain_support": {
+        "name": "Water drain support"
+      },
+      "cloud_step_description": {
+        "name": "Step description"
+      },
+      "cloud_wifi_firmware": {
+        "name": "Wi-Fi firmware"
+      },
+      "cloud_cloud_agent_version": {
+        "name": "Cloud agent version"
+      },
+      "cloud_machine_model_main": {
+        "name": "Mainboard model"
+      },
+      "cloud_machine_user_profiles": {
+        "name": "User profiles"
+      },
+      "cloud_user_profile_icons": {
+        "name": "User profile icons"
+      },
+      "cloud_coffee_temperatures": {
+        "name": "Coffee temperatures"
+      },
+      "cloud_auto_turn_off_options": {
+        "name": "Auto turn-off times (min)"
+      },
+      "last_report": {
+        "name": "Last report"
+      },
+      "statistics_updated": {
+        "name": "Statistics updated"
+      },
+      "status_read_at": {
+        "name": "Last status read"
+      },
+      "statistics_read_at": {
+        "name": "Last statistics read"
+      },
+      "attached_accessory": {
+        "name": "Attached accessory",
+        "state": {
+          "water_spout": "Water spout",
+          "hot_carafe": "Hot milk carafe",
+          "cold_carafe": "Cold milk carafe",
+          "steam_wand": "Steam wand",
+          "none": "None"
+        }
+      },
+      "eletta_state": {
+        "name": "Coffee machine state",
+        "state": {
+          "standby": "Standby",
+          "initialization": "Initializing",
+          "idle": "Idle",
+          "busy": "Busy"
+        }
+      }
+    },
+    "select": {
+      "favorite_drink": {
+        "name": "Favorite drink"
+      },
+      "brew_recipe": {
+        "name": "Recipe",
+        "state": {
+          "espresso": "Espresso"
+        }
+      },
+      "brew_profile": {
+        "name": "Profile",
+        "state": {
+          "profile_1": "Profile 1"
+        }
+      }
+    },
+    "button": {
+      "warm_up": {
+        "name": "Warm up"
+      },
+      "brew": {
+        "name": "Brew"
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "lan_verification_required": "Verify the machine certificate in Reconfigure before disabling cloud telemetry.",
+      "invalid_drink_favorites": "Enter up to 50 unique drink names, each on a single line of at most 255 characters.",
+      "warmup_storage_error": "Could not save the warm-up option. Check Home Assistant storage and try again.",
+      "brew_pilot_connection_required": "The brew pilot requires cloud telemetry and a verified local connection.",
+      "brew_pilot_storage_error": "Could not save the pilot option. Check Home Assistant storage and try again."
+    },
+    "step": {
+      "init": {
+        "title": "De'Longhi Daedalus options",
+        "data": {
+          "cloud_telemetry": "Read-only cloud telemetry: pull live state from the De'Longhi cloud every 2 minutes. Never sends commands. Changing this reloads the integration.",
+          "drink_favorites": "Favorite drink names",
+          "drink_visibility": "Show visible drinks count (requires cloud telemetry)",
+          "aromatic_warmup": "Enable Warm up for the EU PrimaDonna Aromatic ECAM630.70 with UI and mainboard 1.2.0 and Wi-Fi 2.5.3. Startup may dispense hot rinse water.",
+          "brew_pilot": "Enable the attended ECAM47080 Espresso pilot. Brewing dispenses hot liquid."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_favorite_drink": {
+      "message": "That drink is no longer in your favorites."
+    }
+  },
+  "issues": {
+    "verify_lan": {
+      "title": "Check local access for machine {serial}",
+      "description": "Home Assistant could not confirm the local connection to this machine. Open [De'Longhi Daedalus](/config/integrations/integration/eletta_ultra), select **Reconfigure** from the machine entry menu, and check the address and certificate."
+    }
+  }
+}
