@@ -80,35 +80,37 @@ class Power:
     async def run(self, mode, learn):
         require(not self.lock.locked(), "Verificare în curs.")
         async with self.lock:
+            self.stage = "sesiune"
             ws = None
             try:
                 async with asyncio.timeout(175):
                     session = self.c._api.http_session
                     jwt = self.c.entry.data[CONF_JWT]
+                    self.stage = "director EU"
                     device = await fetch_owned_device(session, serial=self.c.serial_number, jwt=jwt)
                     require(_pilot_model(device.get("machineModel")), "Control disponibil doar pentru ECAM47080.")
                     thing = device["machineName"]
                     client = WarmupClient(session, thing_name=thing, jwt=jwt)
+                    self.stage = "capabilități firmware"
                     caps = _reported((await client.fetch(shadows=("MachineCapabilities",))).get("MachineCapabilities", {}))
                     fw = [caps.get(k) for k in ("FWWiFiVersion", "DLAWSAgentVersion")]
                     require(all(isinstance(v, str) and v for v in fw), "Firmware neconfirmat.")
                     identity = hashlib.sha256(json.dumps([thing,fw]).encode()).hexdigest()
+                    self.stage = "citire memorie locală"
                     saved = await self.store.async_load() or {}
                     if saved.get("identity") != identity:
                         saved = {"identity":identity}
-                    if learn:
-                        saved.pop(mode, None)
-                        await self.store.async_save(saved)
-                    else:
+                    if not learn:
                         require(type(saved.get(mode)) is int, "Învață mai întâi comanda pentru acest firmware.")
                         require(not saved.get("pending"), "Rezultat anterior incert. Verifică aparatul și repetă învățarea.")
                         require(time.time() - saved.get("last",0) > 60, "Așteaptă un minut între comenzi.")
+                    self.stage = "conexiune MQTT"
                     ws, _ = await client._connect(connect_budget=10)
                     await self.exchange(ws, thing, mode, learn, saved)
             except HomeAssistantError:
                 raise
-            except Exception:
-                raise HomeAssistantError("Verificare nereușită. Verifică aparatul și permisiunile cloud. Nu repeta automat.") from None
+            except Exception as error:
+                raise HomeAssistantError(f"Etapa: {self.stage}. Eroare: {type(error).__name__}. Nu repeta automat.") from None
             finally:
                 if ws is not None:
                     with contextlib.suppress(Exception):
@@ -119,14 +121,20 @@ class Power:
         request, reply = thing+"/commands/request", thing+"/commands/response"
         topics = [cloud.shadow_accepted_topic(thing,"MachineStatus"),
                   cloud.shadow_rejected_topic(thing,"MachineStatus"),reply]
-        await _subscribe(ws, reader, topics + ([request] if learn else []))
+        self.stage = "abonare stare și răspuns"
+        await _subscribe(ws, reader, topics)
+        if learn:
+            self.stage = "abonare la comenzile aplicației"
+            await _subscribe(ws, reader, [request])
         start, end = MODES[mode]
+        self.stage = "citire stare inițială"
         initial = await _read_status(ws, reader, thing, packet_id=2)
         version = _status_version(initial)
         require(version and _reported(initial).get("Status")==start, "Starea inițială necesară este " + start)
         if learn:
             self.notify("Acum ai 40 s. Folosește My Coffee Lounge pe date mobile pentru " +
                         ("pornire." if mode=="on" else "oprire."))
+            self.stage = "observare comandă"
             async with asyncio.timeout(40):
                 while True:
                     topic, body = await _next_publication(ws, reader)
@@ -141,14 +149,17 @@ class Power:
             require(candidate(body), "Cod invalid.")
             saved.update(pending=True, last=time.time())
             await self.store.async_save(saved)
+            self.stage = "trimitere comandă"
             await ws.send_bytes(cloud.mqtt_publish_packet(request, json.dumps(body),
                                 protocol_version=5,packet_id=3,expiry_seconds=5))
+        self.stage = "confirmare răspuns"
         async with asyncio.timeout(15):
             while True:
                 topic, response = await _next_publication(ws, reader)
                 if topic == reply and response.get("RequestId")==rid and response.get("Message")=="MachineUIResponse":
                     require(response.get("Response")=="OK", "Comanda nu a fost confirmată.")
                     break
+        self.stage = "verificare stare finală"
         for pid in range(4,24):
             await asyncio.sleep(4)
             current = await _read_status(ws, reader, thing, packet_id=pid)
