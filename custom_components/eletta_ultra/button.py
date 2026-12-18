@@ -1,4 +1,4 @@
-"""Eletta Ultra EU. Learn only verified, owner-scoped MachineUI transitions."""
+"""Owner-only EU power control with confirmed state transitions."""
 from __future__ import annotations
 
 import asyncio
@@ -24,12 +24,16 @@ from .warmup import (WarmupClient, fetch_owned_device, _subscribe, _next_publica
 MODES = {"on": ("Standby", "Idle"), "off": ("Idle", "Standby")}
 
 
-def candidate(body):
-    if set(body) != {"AppId", "Message", "RequestId", "TurnOnOff"}:
-        return False
-    return (body["AppId"] == "MCL" and body["Message"] == "MachineUI"
-            and isinstance(body["RequestId"], str) and 0 < len(body["RequestId"]) <= 64
-            and type(body["TurnOnOff"]) is int and 0 <= body["TurnOnOff"] <= 255)
+CODES = {"on": 2, "off": 1}
+
+
+def controller(hass, entry):
+    if entry.data.get(CONF_POOL) != GIGYA_POOL_EU or not entry.data.get(CONF_CLOUD_TELEMETRY):
+        return None
+    coordinator = hass.data[DOMAIN][entry.entry_id]
+    if not hasattr(coordinator, "eletta_power"):
+        coordinator.eletta_power = Power(coordinator)
+    return coordinator.eletta_power
 
 
 def require(ok, message):
@@ -38,27 +42,20 @@ def require(ok, message):
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    if entry.data.get(CONF_POOL) != GIGYA_POOL_EU or not entry.data.get(CONF_CLOUD_TELEMETRY):
-        return
-    controller = Power(hass.data[DOMAIN][entry.entry_id])
-    async_add_entities([PowerButton(controller, mode, learn)
-                        for mode in MODES for learn in (True, False)])
+    ctrl = controller(hass, entry)
+    if ctrl:
+        async_add_entities([PowerButton(ctrl, mode) for mode in MODES])
 
 
 class PowerButton(DaedalusEntity, ButtonEntity):
-    def __init__(self, ctrl, mode, learn):
-        super().__init__(ctrl.c, key=("learn_" if learn else "power_") + mode)
-        self.ctrl, self.mode, self.learn = ctrl, mode, learn
-        self._attr_name = ("Învață " if learn else "") + ("Pornire" if mode == "on" else "Oprire")
-        self._attr_icon = "mdi:school" if learn else "mdi:power"
-        self._attr_entity_registry_enabled_default = learn
+    def __init__(self, ctrl, mode):
+        super().__init__(ctrl.c, key="direct_power_" + mode)
+        self.ctrl, self.mode = ctrl, mode
+        self._attr_name = "Pornire" if mode == "on" else "Oprire"
+        self._attr_icon = "mdi:power"
 
     async def async_press(self):
-        require(not self.ctrl.lock.locked(), "O verificare este deja în curs.")
-        if self.learn:
-            self.hass.async_create_task(self.ctrl.observe(self.mode))
-        else:
-            await self.ctrl.run(self.mode, False)
+        await self.ctrl.run(self.mode)
 
 
 class Power:
@@ -71,13 +68,7 @@ class Power:
         persistent_notification.async_create(self.c.hass, message, title="Eletta Ultra",
             notification_id="eletta_" + self.c.entry.entry_id)
 
-    async def observe(self, mode):
-        try:
-            await self.run(mode, True)
-        except HomeAssistantError as error:
-            self.notify(str(error))
-
-    async def run(self, mode, learn):
+    async def run(self, mode):
         require(not self.lock.locked(), "Verificare în curs.")
         async with self.lock:
             self.stage = "sesiune"
@@ -89,6 +80,7 @@ class Power:
                     self.stage = "director EU"
                     device = await fetch_owned_device(session, serial=self.c.serial_number, jwt=jwt)
                     require(_pilot_model(device.get("machineModel")), "Control disponibil doar pentru ECAM47080.")
+                    require(cloud._directory_presence(device) in (None, "ONLINE"), "Aparat offline sau stare neclară.")
                     thing = device["machineName"]
                     client = WarmupClient(session, thing_name=thing, jwt=jwt)
                     self.stage = "capabilități firmware"
@@ -100,13 +92,10 @@ class Power:
                     saved = await self.store.async_load() or {}
                     if saved.get("identity") != identity:
                         saved = {"identity":identity}
-                    if not learn:
-                        require(type(saved.get(mode)) is int, "Învață mai întâi comanda pentru acest firmware.")
-                        require(not saved.get("pending"), "Rezultat anterior incert. Verifică aparatul și repetă învățarea.")
-                        require(time.time() - saved.get("last",0) > 60, "Așteaptă un minut între comenzi.")
+                    require(time.time() - saved.get("last", 0) > 60, "Așteaptă un minut între comenzi.")
                     self.stage = "conexiune MQTT"
                     ws, _ = await client._connect(connect_budget=10)
-                    await self.exchange(ws, thing, mode, learn, saved)
+                    await self.exchange(ws, thing, mode, saved)
             except HomeAssistantError:
                 raise
             except Exception as error:
@@ -116,42 +105,29 @@ class Power:
                     with contextlib.suppress(Exception):
                         await ws.close()
 
-    async def exchange(self, ws, thing, mode, learn, saved):
+    async def exchange(self, ws, thing, mode, saved):
         reader = cloud.MqttStreamReader(protocol_version=5)
         request, reply = thing+"/commands/request", thing+"/commands/response"
         topics = [cloud.shadow_accepted_topic(thing,"MachineStatus"),
                   cloud.shadow_rejected_topic(thing,"MachineStatus"),reply]
         self.stage = "abonare stare și răspuns"
         await _subscribe(ws, reader, topics)
-        if learn:
-            self.stage = "abonare la comenzile aplicației"
-            await _subscribe(ws, reader, [request])
         start, end = MODES[mode]
         self.stage = "citire stare inițială"
         initial = await _read_status(ws, reader, thing, packet_id=2)
         version = _status_version(initial)
         require(version and _reported(initial).get("Status")==start, "Starea inițială necesară este " + start)
-        if learn:
-            self.notify("Acum ai 40 s. Folosește My Coffee Lounge pe date mobile pentru " +
-                        ("pornire." if mode=="on" else "oprire."))
-            self.stage = "observare comandă"
-            async with asyncio.timeout(40):
-                while True:
-                    topic, body = await _next_publication(ws, reader)
-                    if topic == request and candidate(body):
-                        code, rid = body["TurnOnOff"], body["RequestId"]
-                        break
-            require(code != saved.get("off" if mode=="on" else "on"), "Cod ambiguu. Control blocat.")
-        else:
-            code = saved[mode]
-            rid = "".join(secrets.choice(string.ascii_letters+string.digits) for _ in range(5))
-            body = dict(AppId="MCL", Message="MachineUI", TurnOnOff=code, RequestId=rid)
-            require(candidate(body), "Cod invalid.")
-            saved.update(pending=True, last=time.time())
-            await self.store.async_save(saved)
-            self.stage = "trimitere comandă"
-            await ws.send_bytes(cloud.mqtt_publish_packet(request, json.dumps(body),
-                                protocol_version=5,packet_id=3,expiry_seconds=5))
+        if saved.get("pending"):
+            require(version > saved.get("version", version) and saved.get("start") != start,
+                    "Rezultat incert. Verifică fizic aparatul și schimbă starea din aplicația oficială.")
+        rid = "".join(secrets.choice(string.ascii_letters+string.digits) for _ in range(5))
+        body = dict(AppId="MCL", Message="MachineUI", TurnOnOff=CODES[mode], RequestId=rid)
+        packet = cloud.mqtt_publish_packet(request, json.dumps(body),
+                                           protocol_version=5, packet_id=3, expiry_seconds=5)
+        saved.update(pending=True, last=time.time(), version=version, start=start)
+        await self.store.async_save(saved)
+        self.stage = "trimitere comandă"
+        await ws.send_bytes(packet)
         self.stage = "confirmare răspuns"
         async with asyncio.timeout(15):
             while True:
@@ -164,10 +140,9 @@ class Power:
             await asyncio.sleep(4)
             current = await _read_status(ws, reader, thing, packet_id=pid)
             if (_status_version(current) or 0)>version and _reported(current).get("Status")==end:
-                saved[mode] = code
                 saved["pending"] = False
                 await self.store.async_save(saved)
-                self.notify(("Comandă învățată. " if learn else "Comandă confirmată. ")+"Stare raportată: "+end)
+                self.notify("Comandă confirmată. "+"Stare raportată: "+end)
                 await self.c.async_request_refresh()
                 return
         raise HomeAssistantError("Starea finală nu a fost confirmată. Verifică aparatul.")
